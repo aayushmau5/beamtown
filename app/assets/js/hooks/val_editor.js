@@ -1,4 +1,8 @@
 import { createEditor } from "../editor/create_editor"
+import { Console } from "../workbench/console"
+import { StatusLine } from "../workbench/status_line"
+import { makeSplit } from "../workbench/splits"
+import { FakeRuntime } from "../runtime/fake_runtime"
 
 const VIM_KEY = "beamtown:vim"
 
@@ -16,26 +20,51 @@ const writeVim = (on) => {
   } catch {}
 }
 
+const createRuntime = (el) => {
+  return new FakeRuntime()
+}
+
 export const ValEditor = {
   mounted() {
-    this.readOnly = this.el.dataset.readOnly === "true"
-    this.savedSource = this.el.dataset.source
+    const { source, key, readOnly } = this.el.dataset
+    this.key = key
+    this.readOnly = readOnly === "true"
+    this.savedSource = source
     this.page = this.el.closest("[data-editor-page]")
+    this.runStartedAt = 0
+
+    const vimOn = readVim()
+
+    this.status = new StatusLine(document.getElementById("status-line"), {
+      onToggleVim: (on) => this.setVim(on),
+    })
+    this.status.set({ key, vim: vimOn })
+
+    this.console = new Console(this.el.querySelector("#console"), {
+      onJump: (line, column) => this.editor.goTo(line, column),
+    })
 
     this.editor = createEditor(this.el.querySelector("#editor"), {
-      doc: this.savedSource,
+      doc: source,
       readOnly: this.readOnly,
-      vim: readVim(),
+      vim: vimOn,
       commands: {
         run: () => this.run(),
         stop: () => this.stop(),
         save: () => this.save(),
         focusPreview: () => this.el.querySelector("#preview-pane").focus(),
-        focusConsole: () => this.el.querySelector("#console").focus(),
+        focusConsole: () => this.console.focus(),
         open: (target) => this.open(target),
         setVim: (on) => this.setVim(on),
       },
+      onChange: (doc) => this.status.set({ dirty: doc !== this.savedSource }),
+      onCursor: ({ line, column }) => this.status.set({ line, column }),
+      onModeChange: (mode) => this.status.set({ mode }),
     })
+
+    makeSplit(this.el.querySelector("#split-x"), this.el, { axis: "x", cssVar: "--editor-width", storageKey: "beamtown:split-x", min: 30, max: 80 })
+    const right = this.el.querySelector("#split-y").parentElement
+    makeSplit(this.el.querySelector("#split-y"), right, { axis: "y", cssVar: "--preview-height", storageKey: "beamtown:split-y", min: 15, max: 85 })
 
     this.onAction = (event) => {
       const action = event.target.closest("[data-action]")?.dataset.action
@@ -44,32 +73,99 @@ export const ValEditor = {
       if (action === "save") this.save()
     }
     this.page.addEventListener("click", this.onAction)
+
+    this.onPaneKey = (event) => {
+      if (event.key === "Escape" && event.target.closest("#console, #preview-pane")) this.editor.focus()
+    }
+    this.el.addEventListener("keydown", this.onPaneKey)
+
+    this.runtime = createRuntime(this.el)
+    this.runtime.onMessage((message) => this.onRuntime(message))
+    this.status.set({ runtime: "booting" })
+    this.runtime.start()
+
+    if (this.readOnly) this.console.note("Read-only. You can run it, but not save.")
     this.editor.focus()
   },
 
   destroyed() {
     this.page?.removeEventListener("click", this.onAction)
+    this.runtime?.destroy()
     this.editor?.view.destroy()
   },
 
-  run() {},
-  stop() {},
+  run() {
+    this.editor.showDiagnostics([])
+    this.console.beginRun(this.key)
+    this.runStartedAt = performance.now()
+    this.runtime.run(this.key, this.editor.getDoc())
+  },
+
+  stop() {
+    this.runtime.stop()
+    this.console.note("Stopped.")
+  },
 
   save() {
-    if (this.readOnly) return
+    if (this.readOnly) return this.console.note("Read-only. You can run it, but not save.")
     const source = this.editor.getDoc()
     this.pushEvent("save", { source }, (reply) => {
-      if (reply.ok) this.savedSource = source
+      if (reply.ok) {
+        this.savedSource = source
+        this.status.set({ dirty: this.editor.getDoc() !== source })
+      } else {
+        this.console.note(`Couldn't save: ${reply.error}`)
+      }
     })
   },
 
   open(target) {
     const match = /^@?([a-z0-9-]+)\/([a-z][a-z0-9_]*)$/.exec(target || "")
     if (match) window.location.assign(`/@${match[1]}/${match[2]}`)
+    else this.console.note("Use :e @handle/val_name")
   },
 
   setVim(on) {
     writeVim(on)
     this.editor.setVim(on)
+    this.status.set({ vim: on, mode: on ? "normal" : null })
+  },
+
+  onRuntime(message) {
+    const ms = () => Math.round(performance.now() - this.runStartedAt)
+
+    switch (message.type) {
+      case "ready":
+        return this.status.set({ runtime: "ready", bootMs: message.bootMs })
+      case "stdout":
+        return this.console.stdout(message.text)
+      case "result":
+        return this.console.result(message.value, ms())
+      case "compile_error":
+        this.editor.showDiagnostics(message.diagnostics)
+        return this.console.compileErrors(message.diagnostics)
+      case "exception":
+        return this.console.exception(message.message, message.stacktrace)
+      case "status":
+        return this.status.set({ runtime: message.status === "running" ? "running" : "ready", processes: message.processes || 0 })
+      case "log":
+        return this.console.log(message.level, message.message)
+      case "vm_restarted":
+        this.console.note("Runtime restarted.")
+        return this.status.set({ runtime: "ready", processes: 0 })
+      case "boot_failed":
+        this.status.set({ runtime: "unavailable" })
+        return this.console.note(`Runtime unavailable: ${message.message}`, {
+          action: { label: "retry", run: () => this.restartRuntime() },
+        })
+    }
+  },
+
+  restartRuntime() {
+    this.runtime.destroy()
+    this.runtime = createRuntime(this.el)
+    this.runtime.onMessage((message) => this.onRuntime(message))
+    this.status.set({ runtime: "booting" })
+    this.runtime.start()
   },
 }

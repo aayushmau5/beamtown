@@ -18,6 +18,8 @@ export function installCommands(next) {
   Vim.defineEx("vim", "vim", () => setTimeout(() => call("setVim", true)))
   Vim.defineEx("novim", "novim", () => setTimeout(() => call("setVim", false)))
 
+  Vim.unmap("<Space>")
+
   const leader = [
     ["<Space>r", "btRun", "run"],
     ["<Space>s", "btStop", "stop"],
