@@ -28,6 +28,10 @@ defmodule BeamtownWeb.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import BeamtownWeb.ConnCase
+
+      def put_handle(conn, handle) do
+        Plug.Test.init_test_session(conn, %{"handle_id" => handle.id})
+      end
     end
   end
 

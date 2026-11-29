@@ -8,7 +8,8 @@ defmodule BeamtownWeb.Endpoint do
     store: :cookie,
     key: "_beamtown_key",
     signing_salt: "JoCdlrzV",
-    same_site: "Lax"
+    same_site: "Lax",
+    max_age: 60 * 60 * 24 * 365
   ]
 
   socket "/live", Phoenix.LiveView.Socket,

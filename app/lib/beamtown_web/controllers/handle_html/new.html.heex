@@ -1,0 +1,12 @@
+<Layouts.app flash={@flash} current_handle={@current_handle}>
+  <div class="max-w-md">
+    <.form for={@form} action={~p"/handle"} class="space-y-6">
+      <input :if={@return_to} type="hidden" name="return_to" value={@return_to} />
+      <.paper_field field={@form[:name]} label="Pick a handle" placeholder="ada-l" autofocus />
+      <p class="text-sm text-ink-muted">
+        Lowercase letters, digits, and dashes. There's no password yet, so anyone can claim a free handle.
+      </p>
+      <.paper_button variant="primary" type="submit">Claim handle</.paper_button>
+    </.form>
+  </div>
+</Layouts.app>
