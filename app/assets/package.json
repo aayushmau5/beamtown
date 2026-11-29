@@ -1,0 +1,8 @@
+{
+  "name": "beamtown-assets",
+  "private": true,
+  "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0"
+  }
+}

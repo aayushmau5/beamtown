@@ -81,6 +81,7 @@ defmodule BeamtownWeb do
       import Phoenix.HTML
       # Core UI components
       import BeamtownWeb.CoreComponents
+      import BeamtownWeb.Paper
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

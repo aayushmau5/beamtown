@@ -8,6 +8,7 @@ defmodule BeamtownWeb.Router do
     plug :put_root_layout, html: {BeamtownWeb.Layouts, :root}
     plug :protect_from_forgery
     plug :put_secure_browser_headers
+    plug BeamtownWeb.Plugs.CrossOriginIsolation
   end
 
   pipeline :api do
