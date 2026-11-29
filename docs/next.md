@@ -1,0 +1,2 @@
+- Beamtown via popcorn doesn't allow third-party packages. it's just pure elixir.
+- Unkernel based BEAM runtime won't have these issues. It might have another. But do consider moving things to unkernel x BEAM
