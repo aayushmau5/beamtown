@@ -21,9 +21,16 @@ defmodule BeamtownWeb.Router do
   scope "/", BeamtownWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
     get "/handle", HandleController, :new
     post "/handle", HandleController, :create
+
+    live_session :default, on_mount: [{BeamtownWeb.CurrentHandle, :mount_current_handle}] do
+      live "/", HomeLive
+    end
+
+    live_session :require_handle, on_mount: [{BeamtownWeb.CurrentHandle, :require_handle}] do
+      live "/new", NewValLive
+    end
   end
 
   # Other scopes may use custom stacks.
