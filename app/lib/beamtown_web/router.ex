@@ -26,6 +26,8 @@ defmodule BeamtownWeb.Router do
 
     live_session :default, on_mount: [{BeamtownWeb.CurrentHandle, :mount_current_handle}] do
       live "/", HomeLive
+      live "/:at/:val", EditorLive, :latest
+      live "/:at/:val/v/:n", EditorLive, :version
     end
 
     live_session :require_handle, on_mount: [{BeamtownWeb.CurrentHandle, :require_handle}] do

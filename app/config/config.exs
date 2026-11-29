@@ -11,6 +11,9 @@ config :beamtown,
   ecto_repos: [Beamtown.Repo],
   generators: [timestamp_type: :utc_datetime]
 
+config :beamtown, :runtime_client, "fake"
+config :beamtown, :sandbox_url, "http://localhost:4001"
+
 # Configure the endpoint
 config :beamtown, BeamtownWeb.Endpoint,
   url: [host: "localhost"],
