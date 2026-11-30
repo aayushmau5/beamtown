@@ -1,15 +1,16 @@
 defmodule Beamtown.Runtime.Application do
-  @moduledoc false
-
   use Application
 
   @impl true
   def start(_type, _args) do
+    Beamtown.Runtime.LogForwarder.attach()
+
     children = [
-      Beamtown.Runtime.Output
+      Beamtown.Runtime.Output,
+      {DynamicSupervisor, name: Beamtown.Runtime.Runs, strategy: :one_for_one},
+      Beamtown.Runtime.Runner
     ]
 
-    opts = [strategy: :one_for_one, name: Beamtown.Runtime.Supervisor]
-    Supervisor.start_link(children, opts)
+    Supervisor.start_link(children, strategy: :one_for_one, name: Beamtown.Runtime.Supervisor)
   end
 end
