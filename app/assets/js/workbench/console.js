@@ -20,6 +20,12 @@ export class Console {
     this.actions = new Map()
   }
 
+  clear() {
+    this.root.replaceChildren()
+    this.block = null
+    this.actions.clear()
+  }
+
   beginRun(key) {
     this.block = el("section", "bt-run")
     const header = el("div", "bt-run-header")

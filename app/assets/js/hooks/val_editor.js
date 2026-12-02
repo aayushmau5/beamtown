@@ -75,6 +75,7 @@ export const ValEditor = {
       if (action === "run") this.run()
       if (action === "stop") this.stop()
       if (action === "save") this.save()
+      if (action === "clear") this.console.clear()
     }
     this.page.addEventListener("click", this.onAction)
 

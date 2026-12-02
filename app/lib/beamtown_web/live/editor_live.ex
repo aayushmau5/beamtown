@@ -102,7 +102,16 @@ defmodule BeamtownWeb.EditorLive do
             </section>
             <div id="split-y" class="cursor-row-resize bg-rule hover:bg-vermilion"></div>
             <section class="min-h-0 flex flex-col">
-              <h2 class="font-serif text-lg px-3 pt-2">Console</h2>
+              <div class="flex items-baseline justify-between px-3 pt-2">
+                <h2 class="font-serif text-lg">Console</h2>
+                <button
+                  type="button"
+                  data-action="clear"
+                  class="text-xs text-ink-muted underline underline-offset-2 hover:text-ink"
+                >
+                  clear
+                </button>
+              </div>
               <div id="console" tabindex="-1" class="flex-1 min-h-0 overflow-auto px-3 pb-3 text-sm">
               </div>
             </section>
