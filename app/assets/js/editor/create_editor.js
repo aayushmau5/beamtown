@@ -77,9 +77,10 @@ export function createEditor(parent, { doc, readOnly, vim: vimOn, commands, onCh
       view.dispatch(setDiagnostics(view.state, diagnostics))
     },
     goTo(line, column = 1) {
+      if (!Number.isFinite(line) || !Number.isFinite(column)) return
       const doc = view.state.doc
       const target = doc.line(Math.min(Math.max(line, 1), doc.lines))
-      const pos = Math.min(target.from + column - 1, target.to)
+      const pos = Math.min(target.from + Math.max(column, 1) - 1, target.to)
       view.dispatch({ selection: { anchor: pos }, scrollIntoView: true })
       view.focus()
     },

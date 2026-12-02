@@ -2,7 +2,7 @@ import { createEditor } from "../editor/create_editor"
 import { Console } from "../workbench/console"
 import { StatusLine } from "../workbench/status_line"
 import { makeSplit } from "../workbench/splits"
-import { FakeRuntime } from "../runtime/fake_runtime"
+import { PopcornRuntime } from "../runtime/popcorn_runtime"
 
 const VIM_KEY = "beamtown:vim"
 
@@ -21,7 +21,10 @@ const writeVim = (on) => {
 }
 
 const createRuntime = (el) => {
-  return new FakeRuntime()
+  return new PopcornRuntime({
+    iframe: el.querySelector("#sandbox"),
+    sandboxUrl: el.dataset.sandboxUrl,
+  })
 }
 
 export const ValEditor = {
@@ -32,6 +35,7 @@ export const ValEditor = {
     this.savedSource = source
     this.page = this.el.closest("[data-editor-page]")
     this.runStartedAt = 0
+    this.runtimeReady = false
 
     const vimOn = readVim()
 
@@ -95,6 +99,7 @@ export const ValEditor = {
   },
 
   run() {
+    if (!this.runtimeReady) return this.console.note("The runtime is still starting.")
     this.editor.showDiagnostics([])
     this.console.beginRun(this.key)
     this.runStartedAt = performance.now()
@@ -136,14 +141,19 @@ export const ValEditor = {
 
     switch (message.type) {
       case "ready":
+        this.runtimeReady = true
         return this.status.set({ runtime: "ready", bootMs: message.bootMs })
       case "stdout":
         return this.console.stdout(message.text)
       case "result":
         return this.console.result(message.value, ms())
-      case "compile_error":
-        this.editor.showDiagnostics(message.diagnostics)
-        return this.console.compileErrors(message.diagnostics)
+      case "compile_error": {
+        const diagnostics = Array.isArray(message.diagnostics)
+          ? message.diagnostics.filter((d) => d && Number.isFinite(d.line) && Number.isFinite(d.column))
+          : []
+        this.editor.showDiagnostics(diagnostics)
+        return this.console.compileErrors(diagnostics)
+      }
       case "exception":
         return this.console.exception(message.message, message.stacktrace)
       case "status":
@@ -151,9 +161,11 @@ export const ValEditor = {
       case "log":
         return this.console.log(message.level, message.message)
       case "vm_restarted":
+        this.runtimeReady = true
         this.console.note("Runtime restarted.")
         return this.status.set({ runtime: "ready", processes: 0 })
       case "boot_failed":
+        this.runtimeReady = false
         this.status.set({ runtime: "unavailable" })
         return this.console.note(`Runtime unavailable: ${message.message}`, {
           action: { label: "retry", run: () => this.restartRuntime() },
@@ -162,6 +174,7 @@ export const ValEditor = {
   },
 
   restartRuntime() {
+    this.runtimeReady = false
     this.runtime.destroy()
     this.runtime = createRuntime(this.el)
     this.runtime.onMessage((message) => this.onRuntime(message))

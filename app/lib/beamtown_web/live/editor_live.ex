@@ -90,6 +90,14 @@ defmodule BeamtownWeb.EditorLive do
                 id="preview-slot"
                 class="flex-1 min-h-0 m-3 mt-1 border border-rule bg-paper-raised"
               >
+                <iframe
+                  :if={@runtime_client == "popcorn"}
+                  id="sandbox"
+                  title="Val preview"
+                  sandbox="allow-scripts allow-same-origin"
+                  allow="cross-origin-isolated"
+                  class="w-full h-full block"
+                ></iframe>
               </div>
             </section>
             <div id="split-y" class="cursor-row-resize bg-rule hover:bg-vermilion"></div>
