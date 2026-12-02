@@ -30,6 +30,11 @@ config :beamtown, BeamtownWeb.Endpoint,
     tailwind: {Tailwind, :install_and_run, [:beamtown, ~w(--watch)]}
   ]
 
+# Sandbox endpoint
+config :beamtown, BeamtownWeb.SandboxEndpoint,
+  http: [ip: {127, 0, 0, 1}, port: 4001],
+  check_origin: false
+
 # ## SSL Support
 #
 # In order to use HTTPS in development, a self-signed

@@ -12,10 +12,8 @@ defmodule Beamtown.Application do
       Beamtown.Repo,
       {DNSCluster, query: Application.get_env(:beamtown, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Beamtown.PubSub},
-      # Start a worker by calling: Beamtown.Worker.start_link(arg)
-      # {Beamtown.Worker, arg},
-      # Start to serve requests, typically the last entry
-      BeamtownWeb.Endpoint
+      BeamtownWeb.Endpoint,
+      BeamtownWeb.SandboxEndpoint
     ]
 
     # See https://elixir.hexdocs.pm/Supervisor.html

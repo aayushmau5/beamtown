@@ -18,6 +18,7 @@ import Config
 # script that automatically sets the env var above.
 if System.get_env("PHX_SERVER") do
   config :beamtown, BeamtownWeb.Endpoint, server: true
+  config :beamtown, BeamtownWeb.SandboxEndpoint, server: true
 end
 
 config :beamtown, BeamtownWeb.Endpoint,
@@ -39,6 +40,17 @@ if config_env() == :dev do
 end
 
 if config_env() == :prod do
+  sandbox_host = System.get_env("SANDBOX_HOST") || raise "SANDBOX_HOST is missing"
+
+  config :beamtown, BeamtownWeb.SandboxEndpoint,
+    url: [host: sandbox_host, port: 443, scheme: "https"],
+    http: [
+      ip: {0, 0, 0, 0, 0, 0, 0, 0},
+      port: String.to_integer(System.get_env("SANDBOX_PORT") || "4001")
+    ]
+
+  config :beamtown, :sandbox_url, "https://#{sandbox_host}"
+
   database_url =
     System.get_env("DATABASE_URL") ||
       raise """

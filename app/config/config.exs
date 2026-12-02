@@ -25,6 +25,12 @@ config :beamtown, BeamtownWeb.Endpoint,
   pubsub_server: Beamtown.PubSub,
   live_view: [signing_salt: "5oeHhch1"]
 
+# Sandbox endpoint for popcorn
+config :beamtown, BeamtownWeb.SandboxEndpoint,
+  url: [host: "localhost"],
+  adapter: Bandit.PhoenixAdapter,
+  pubsub_server: Beamtown.PubSub
+
 # Configure LiveView
 config :phoenix_live_view,
   # the attribute set on all root tags. Used for Phoenix.LiveView.ColocatedCSS.

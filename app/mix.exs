@@ -73,10 +73,11 @@ defmodule Beamtown.MixProject do
   # See the documentation for `Mix` for more info on aliases.
   defp aliases do
     [
-      setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
+      setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build", "sandbox.build"],
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ecto.create --quiet", "ecto.migrate --quiet", "test"],
+      "sandbox.build": &build_sandbox/1,
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
       "assets.build": ["compile", "tailwind beamtown", "esbuild beamtown"],
       "assets.deploy": [
@@ -86,5 +87,36 @@ defmodule Beamtown.MixProject do
       ],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
     ]
+  end
+
+  defp build_sandbox(_args) do
+    runtime = Path.expand("../runtime", __DIR__)
+    out = Path.expand("priv/sandbox", __DIR__)
+    tmp = Path.expand("priv/sandbox.tmp", __DIR__)
+    env = [{"MIX_ENV", "prod"}]
+
+    File.rm_rf!(tmp)
+    File.mkdir_p!(tmp)
+
+    run_step!("deps.get", ["deps.get"], runtime, env)
+
+    run_step!(
+      "popcorn.cook",
+      ["popcorn.cook", "--out-dir", Path.join(tmp, "popcorn")],
+      runtime,
+      env
+    )
+
+    File.cp_r!(Path.join(runtime, "web"), tmp)
+
+    File.rm_rf!(out)
+    File.rename!(tmp, out)
+  end
+
+  defp run_step!(name, args, cd, env) do
+    case System.cmd("mix", args, cd: cd, env: env, into: IO.stream()) do
+      {_, 0} -> :ok
+      {_, code} -> Mix.raise("sandbox.build: #{name} exited with status #{code}")
+    end
   end
 end
