@@ -68,6 +68,19 @@ defmodule Beamtown.Runtime.ValCompilerTest do
     refute stacktrace =~ "elixir_eval"
   end
 
+  test "hides the module prefix in compile errors and stacktraces" do
+    broken = "defmodule Broken do\n  def a, do: nope()\nend\n"
+    assert {:compile_error, diags} = run("compiler-h/broken", broken)
+    assert Enum.all?(diags, &(not (&1.message =~ "Beamtown.Vals")))
+    assert Enum.any?(diags, &(&1.message =~ "Broken"))
+
+    boom = "defmodule Boom do\n  def go, do: raise \"boom\"\nend\nBoom.go()\n"
+    assert {:exception, message, stacktrace} = run("compiler-h/boom", boom)
+    refute message =~ "Beamtown.Vals"
+    refute stacktrace =~ "Beamtown.Vals"
+    assert stacktrace =~ "Boom.go/0"
+  end
+
   test "reports throws and exits as exceptions" do
     assert {:exception, message, _} = run("compiler-g/throw", "throw(:nope)")
     assert message =~ "throw"

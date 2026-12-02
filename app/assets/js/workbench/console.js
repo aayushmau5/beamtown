@@ -10,6 +10,7 @@ export class Console {
     this.root = root
     this.onJump = onJump
     this.block = null
+    this.scrollPending = false
     root.addEventListener("keydown", (event) => this.onKey(event))
     root.addEventListener("click", (event) => {
       const entry = event.target.closest("[data-line]")
@@ -37,7 +38,7 @@ export class Console {
 
   stdout(text) {
     const last = this.current().lastElementChild
-    if (last?.classList.contains("bt-stdout")) last.textContent += text
+    if (last?.classList.contains("bt-stdout")) last.append(text)
     else this.add(el("pre", "bt-stdout bt-entry", text))
   }
 
@@ -74,7 +75,7 @@ export class Console {
   log(level, message) {
     const row = el("div", "bt-log bt-entry")
     row.tabIndex = 0
-    row.append(el("span", "bt-where", `crash report · ${level} `), el("pre", "", message))
+    row.append(el("span", "bt-where", `log · ${level} `), el("pre", "", message))
     this.add(row)
   }
 
@@ -128,6 +129,11 @@ export class Console {
   }
 
   scroll() {
-    this.root.scrollTop = this.root.scrollHeight
+    if (this.scrollPending) return
+    this.scrollPending = true
+    requestAnimationFrame(() => {
+      this.scrollPending = false
+      this.root.scrollTop = this.root.scrollHeight
+    })
   }
 }

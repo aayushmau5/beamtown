@@ -27,6 +27,7 @@ async function restart() {
   vm = null
   try {
     await boot()
+    document.getElementById("preview")?.replaceChildren()
     post({ type: "vm_restarted" })
   } catch (error) {
     post({ type: "boot_failed", message: String(error) })
@@ -41,6 +42,7 @@ window.addEventListener("message", async (event) => {
 
   try {
     if (message.type === "run") {
+      document.getElementById("preview")?.replaceChildren()
       await vm.call("runner", ["run", String(message.key), String(message.source)], { timeoutMs: 10000 })
     } else if (message.type === "stop") {
       await vm.call("runner", ["stop"], { timeoutMs: 10000 })
@@ -48,6 +50,7 @@ window.addEventListener("message", async (event) => {
   } catch (error) {
     post({ type: "exception", message: String(error), stacktrace: "" })
     post({ type: "status", status: "idle", processes: 0 })
+    if (String(error).includes("No process registered")) restart()
   }
 })
 

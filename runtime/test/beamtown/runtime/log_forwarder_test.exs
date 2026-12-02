@@ -16,6 +16,13 @@ defmodule Beamtown.Runtime.LogForwarderTest do
     assert message =~ "something broke"
   end
 
+  test "module prefixes are hidden in forwarded logs" do
+    Logger.error("Beamtown.Vals.A.B.Thing failed")
+    assert_receive {:page, %{type: "log", message: message}}
+    assert message =~ "Thing failed"
+    refute message =~ "Beamtown.Vals"
+  end
+
   test "info logs do not" do
     Logger.info("fine")
     refute_receive {:page, %{type: "log"}}, 100

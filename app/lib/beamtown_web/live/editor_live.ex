@@ -17,7 +17,6 @@ defmodule BeamtownWeb.EditorLive do
        owner?: owner?,
        read_only?: not (owner? and latest?),
        page_title: "#{val.name} · @#{handle_name}",
-       runtime_client: Application.fetch_env!(:beamtown, :runtime_client),
        sandbox_url: Application.fetch_env!(:beamtown, :sandbox_url)
      )}
   end
@@ -77,7 +76,6 @@ defmodule BeamtownWeb.EditorLive do
           data-source={@version.source}
           data-key={Vals.key(@val)}
           data-read-only={to_string(@read_only?)}
-          data-runtime={@runtime_client}
           data-sandbox-url={@sandbox_url}
           class="min-h-0 grid grid-cols-[var(--editor-width,60%)_6px_1fr]"
         >
@@ -91,7 +89,6 @@ defmodule BeamtownWeb.EditorLive do
                 class="flex-1 min-h-0 m-3 mt-1 border border-rule bg-paper-raised"
               >
                 <iframe
-                  :if={@runtime_client == "popcorn"}
                   id="sandbox"
                   title="Val preview"
                   sandbox="allow-scripts allow-same-origin"

@@ -12,6 +12,7 @@ defmodule Beamtown.Runtime.LogForwarder do
       event
       |> :logger_formatter.format(%{single_line: false, template: [:msg]})
       |> IO.chardata_to_string()
+      |> Beamtown.Runtime.ValCompiler.unprefix()
 
     Page.send(%{type: "log", level: Atom.to_string(level), message: message})
   end

@@ -13,6 +13,10 @@ defmodule Beamtown.Runtime.ValCompiler do
     Module.concat([Beamtown.Vals | parts])
   end
 
+  def unprefix(text) when is_binary(text) do
+    Regex.replace(~r/Beamtown\.Vals\.[A-Z][A-Za-z0-9_]*\.[A-Z][A-Za-z0-9_]*\./, text, "")
+  end
+
   def prepare(key, source) do
     prefix = prefix(key)
 
@@ -48,8 +52,8 @@ defmodule Beamtown.Runtime.ValCompiler do
       {:exception, kind, reason, stacktrace} ->
         trimmed = Enum.filter(stacktrace, &val_frame?(&1, prefix))
 
-        {:exception, Exception.format_banner(kind, reason, stacktrace),
-         Exception.format_stacktrace(trimmed)}
+        {:exception, unprefix(Exception.format_banner(kind, reason, stacktrace)),
+         unprefix(Exception.format_stacktrace(trimmed))}
     end
   end
 
@@ -167,6 +171,6 @@ defmodule Beamtown.Runtime.ValCompiler do
   defp message_text({prefix, suffix}), do: prefix <> suffix
 
   defp diagnostic(line, column, message) do
-    %{line: line, column: max(column, 1), severity: "error", message: message}
+    %{line: line, column: max(column, 1), severity: "error", message: unprefix(message)}
   end
 end

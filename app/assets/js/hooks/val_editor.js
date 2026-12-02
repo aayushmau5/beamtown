@@ -108,6 +108,7 @@ export const ValEditor = {
   },
 
   stop() {
+    if (!this.runtimeReady) return
     this.runtime.stop()
     this.console.note("Stopped.")
   },

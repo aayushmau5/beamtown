@@ -49,7 +49,10 @@ export class PopcornRuntime {
       this.ready = true
       clearTimeout(this.timer)
     }
-    if (message.type === "boot_failed") this.ready = false
+    if (message.type === "boot_failed") {
+      this.ready = false
+      clearTimeout(this.timer)
+    }
     this.handler(message)
   }
 }
