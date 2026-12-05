@@ -1,3 +1,4 @@
 app/priv/sandbox/
 app/assets/node_modules/
 app/priv/sandbox.tmp/
+app/priv/static/docs/

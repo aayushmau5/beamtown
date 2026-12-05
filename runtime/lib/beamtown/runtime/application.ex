@@ -8,7 +8,8 @@ defmodule Beamtown.Runtime.Application do
     children = [
       Beamtown.Runtime.Output,
       {DynamicSupervisor, name: Beamtown.Runtime.Runs, strategy: :one_for_one},
-      Beamtown.Runtime.Runner
+      Beamtown.Runtime.Runner,
+      Beamtown.Runtime.Intellisense
     ]
 
     Supervisor.start_link(children, strategy: :one_for_one, name: Beamtown.Runtime.Supervisor)

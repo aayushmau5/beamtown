@@ -36,9 +36,34 @@ async function restart() {
   }
 }
 
+const INTELLISENSE_KINDS = new Set(["complete", "signature", "check", "symbols"])
+
+async function answer({ id, request }) {
+  if (!Number.isInteger(id)) return
+  if (!vm || !request || !INTELLISENSE_KINDS.has(request.kind)) {
+    post({ type: "intellisense_reply", id, ok: false })
+    return
+  }
+  const source = String(request.source ?? "")
+  const args =
+    request.kind === "check" || request.kind === "symbols"
+      ? [request.kind, source]
+      : [request.kind, source, Number(request.line) | 0, Number(request.column) | 0]
+  const timeoutMs = request.kind === "check" ? 6000 : 2000
+
+  try {
+    const result = await vm.call("intellisense", args, { timeoutMs })
+    post({ type: "intellisense_reply", id, ok: true, result })
+  } catch {
+    post({ type: "intellisense_reply", id, ok: false })
+  }
+}
+
 window.addEventListener("message", async (event) => {
-  if (event.source !== window.parent || event.origin !== parentOrigin || !vm) return
+  if (event.source !== window.parent || event.origin !== parentOrigin) return
   const message = event.data || {}
+  if (message.type === "intellisense") return answer(message)
+  if (!vm) return
 
   try {
     if (message.type === "run") {

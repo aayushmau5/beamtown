@@ -17,7 +17,8 @@ defmodule BeamtownWeb.EditorLive do
        owner?: owner?,
        read_only?: not (owner? and latest?),
        page_title: "#{val.name} · @#{handle_name}",
-       sandbox_url: Application.fetch_env!(:beamtown, :sandbox_url)
+       sandbox_url: Application.fetch_env!(:beamtown, :sandbox_url),
+       docs_url: "/docs/elixir-#{System.version()}.json"
      )}
   end
 
@@ -77,6 +78,7 @@ defmodule BeamtownWeb.EditorLive do
           data-key={Vals.key(@val)}
           data-read-only={to_string(@read_only?)}
           data-sandbox-url={@sandbox_url}
+          data-docs-url={@docs_url}
           class="min-h-0 grid grid-cols-[var(--editor-width,60%)_6px_1fr]"
         >
           <div id="editor" class="min-h-0 overflow-hidden bg-paper-raised"></div>

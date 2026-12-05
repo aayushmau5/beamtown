@@ -31,10 +31,14 @@ export function installCommands(next) {
     Vim.defineAction(action, () => call(handler))
     Vim.mapCommand(keys, "action", action, {}, { context: "normal" })
   }
+
+  Vim.defineAction("btDocs", () => call("docs"))
+  Vim.mapCommand("K", "action", "btDocs", {}, { context: "normal" })
 }
 
 export const standardKeys = keymap.of([
   { key: "Mod-Enter", run: () => (call("run"), true) },
   { key: "Mod-s", run: () => (call("save"), true), preventDefault: true },
   { key: "Mod-.", run: () => (call("stop"), true) },
+  { key: "Mod-i", run: () => (call("docs"), true) },
 ])

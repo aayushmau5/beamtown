@@ -3,6 +3,12 @@ import { Console } from "../workbench/console"
 import { StatusLine } from "../workbench/status_line"
 import { makeSplit } from "../workbench/splits"
 import { PopcornRuntime } from "../runtime/popcorn_runtime"
+import { Docs } from "../intellisense/docs"
+import { IntellisenseClient } from "../intellisense/client"
+import { completion } from "../intellisense/completion"
+import { intellisenseKeys } from "../intellisense/keys"
+import { docsHover, showDocsAtCursor } from "../intellisense/hover"
+import { signatureHelp } from "../intellisense/signature"
 
 const VIM_KEY = "beamtown:vim"
 
@@ -38,6 +44,17 @@ export const ValEditor = {
     this.runtimeReady = false
 
     const vimOn = readVim()
+    this.docs = new Docs(this.el.dataset.docsUrl)
+    this.intellisense = new IntellisenseClient((message) => this.runtime?.send(message))
+    this.request = (kind, payload) => (this.runtimeReady ? this.intellisense.request(kind, payload) : Promise.resolve(null))
+    this.editVersion = 0
+    this.pinnedVersion = -1
+    const extensions = [
+      intellisenseKeys,
+      completion({ request: this.request, docs: this.docs }),
+      docsHover({ docs: this.docs }),
+      signatureHelp({ request: this.request, docs: this.docs }),
+    ]
 
     this.status = new StatusLine(document.getElementById("status-line"), {
       onToggleVim: (on) => this.setVim(on),
@@ -52,6 +69,7 @@ export const ValEditor = {
       doc: source,
       readOnly: this.readOnly,
       vim: vimOn,
+      extensions,
       commands: {
         run: () => this.run(),
         stop: () => this.stop(),
@@ -60,8 +78,13 @@ export const ValEditor = {
         focusConsole: () => this.console.focus(),
         open: (target) => this.open(target),
         setVim: (on) => this.setVim(on),
+        docs: () => showDocsAtCursor(this.editor.view, this.docs),
       },
-      onChange: (doc) => this.status.set({ dirty: doc !== this.savedSource }),
+      onChange: (doc) => {
+        this.status.set({ dirty: doc !== this.savedSource })
+        this.editVersion++
+        this.scheduleCheck()
+      },
       onCursor: ({ line, column }) => this.status.set({ line, column }),
       onModeChange: (mode) => this.status.set({ mode }),
     })
@@ -94,6 +117,9 @@ export const ValEditor = {
   },
 
   destroyed() {
+    this.gone = true
+    clearTimeout(this.checkTimer)
+    this.intellisense?.reset()
     this.page?.removeEventListener("click", this.onAction)
     this.runtime?.destroy()
     this.editor?.view.destroy()
@@ -101,10 +127,23 @@ export const ValEditor = {
 
   run() {
     if (!this.runtimeReady) return this.console.note("The runtime is still starting.")
-    this.editor.showDiagnostics([])
     this.console.beginRun(this.key)
     this.runStartedAt = performance.now()
     this.runtime.run(this.key, this.editor.getDoc())
+  },
+
+  scheduleCheck() {
+    clearTimeout(this.checkTimer)
+    this.checkTimer = setTimeout(() => this.runCheck(), 600)
+  },
+
+  async runCheck() {
+    if (!this.runtimeReady) return
+    const version = this.editVersion
+    const result = await this.request(this.readOnly ? "symbols" : "check", { source: this.editor.getDoc() })
+    if (this.gone || !result || version !== this.editVersion || version === this.pinnedVersion) return
+    this.docs.setValSymbols(result.symbols)
+    this.editor.showDiagnostics(result.diagnostics)
   },
 
   stop() {
@@ -144,12 +183,15 @@ export const ValEditor = {
     switch (message.type) {
       case "ready":
         this.runtimeReady = true
+        this.runCheck()
         return this.status.set({ runtime: "ready", bootMs: message.bootMs })
       case "stdout":
         return this.console.stdout(message.text)
       case "result":
         return this.console.result(message.value, ms())
       case "compile_error": {
+        clearTimeout(this.checkTimer)
+        this.pinnedVersion = this.editVersion
         const diagnostics = Array.isArray(message.diagnostics)
           ? message.diagnostics.filter((d) => d && Number.isFinite(d.line) && Number.isFinite(d.column))
           : []
@@ -163,20 +205,26 @@ export const ValEditor = {
       case "log":
         return this.console.log(message.level, message.message)
       case "vm_restarted":
+        this.intellisense.reset()
         this.runtimeReady = true
+        this.runCheck()
         this.console.note("Runtime restarted.")
         return this.status.set({ runtime: "ready", processes: 0 })
       case "boot_failed":
+        this.intellisense.reset()
         this.runtimeReady = false
         this.status.set({ runtime: "unavailable" })
         return this.console.note(`Runtime unavailable: ${message.message}`, {
           action: { label: "retry", run: () => this.restartRuntime() },
         })
+      case "intellisense_reply":
+        return this.intellisense.receive(message)
     }
   },
 
   restartRuntime() {
     this.runtimeReady = false
+    this.intellisense.reset()
     this.runtime.destroy()
     this.runtime = createRuntime(this.el)
     this.runtime.onMessage((message) => this.onRuntime(message))

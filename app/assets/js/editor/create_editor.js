@@ -8,7 +8,7 @@ import { elixir } from "codemirror-lang-elixir"
 import { paper } from "./theme"
 import { installCommands, standardKeys } from "./commands"
 
-export function createEditor(parent, { doc, readOnly, vim: vimOn, commands, onChange, onCursor, onModeChange }) {
+export function createEditor(parent, { doc, readOnly, vim: vimOn, commands, onChange, onCursor, onModeChange, extensions = [] }) {
   const vimSlot = new Compartment()
   const readOnlySlot = new Compartment()
 
@@ -43,6 +43,7 @@ export function createEditor(parent, { doc, readOnly, vim: vimOn, commands, onCh
         keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
         readOnlySlot.of(EditorState.readOnly.of(readOnly)),
         listener,
+        ...extensions,
       ],
     }),
   })

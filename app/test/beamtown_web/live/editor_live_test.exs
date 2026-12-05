@@ -19,6 +19,7 @@ defmodule BeamtownWeb.EditorLiveTest do
     assert html =~ "version 1"
     assert html =~ ~s(phx-hook="ValEditor")
     assert html =~ ~s(data-key="aayush/hello")
+    assert html =~ ~s(data-docs-url="/docs/elixir-#{System.version()}.json")
     assert html =~ "defmodule Hello"
   end
 

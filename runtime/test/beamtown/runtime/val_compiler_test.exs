@@ -110,4 +110,15 @@ defmodule Beamtown.Runtime.ValCompilerTest do
     assert Code.ensure_loaded?(Beamtown.Vals.CompilerH.Hijack.Greeter)
     assert ValCompiler.prefix("a/b") == Beamtown.Vals.A.B
   end
+
+  test "prepare_parts namespaces under any prefix" do
+    assert {:ok, %{aliases: [alias_form], forms: [_module, _body]}} =
+             ValCompiler.prepare_parts(Beamtown.Check.Val, "defmodule Hi do\nend\n:ok")
+
+    assert Macro.to_string(alias_form) == "alias Beamtown.Check.Val.Hi"
+  end
+
+  test "unprefix strips the check prefix" do
+    assert ValCompiler.unprefix("expected Beamtown.Check.Val.Hi to") == "expected Hi to"
+  end
 end

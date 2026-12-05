@@ -153,6 +153,31 @@ readable error without crashing the runtime.
   runtime.
 - Optional server-side cache of compiled `.beam` files, keyed by source hash and
   OTP version.
+- Intellisense for imported vals, extending the intellisense design:
+  - The VM caches dependency sources by val key and version, so editor requests
+    don't resend them on every keystroke.
+  - `check` compiles each import's pinned source under the check prefix before
+    the importing val, so calls to missing functions in an import are
+    underlined.
+  - `symbols` records which val each module and function came from, such as
+    `@alice/slugify v3`, so hover can say where a function lives.
+  - Imports that haven't been loaded yet complete from their parsed source.
+- Intellisense for Mix-installed libraries, once `Mix.install` runs in the VM
+  (this needs Popcorn main, not 1.0.2):
+  - Function completion and `check` already work once the library is loaded,
+    because both ask the VM.
+  - The module-name list is cached in `persistent_term` forever, so `Jas` never
+    completes to `Jason`. Clear the cache after an install.
+  - Docs, hover and signature help read only the editor's stdlib index, so they
+    show nothing for a library. Add a `docs` intellisense kind: when the index
+    has no entry for a module, the editor asks the VM, which answers with
+    `Code.fetch_docs/1`. Libraries compiled in the VM keep their `Docs` chunk.
+  - The stdlib index stays the trusted source. VM docs are used only for
+    libraries the val chose itself, so a val can only fake its own deps' docs.
+  - `check` must never run `Mix.install`, because compiling deps takes far
+    longer than its 2 s timeout.
+  - Installs vanish when the page reloads, so intellisense for a library only
+    works after the val has run in this VM.
 
 **Done when:** a val can import another user's val, and editing the original
 does not break vals pinned to an older version.

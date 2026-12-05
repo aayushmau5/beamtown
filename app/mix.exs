@@ -107,6 +107,10 @@ defmodule Beamtown.MixProject do
       env
     )
 
+    docs = Path.expand("priv/static/docs/elixir-#{System.version()}.json", __DIR__)
+    File.rm_rf!(Path.dirname(docs))
+    run_step!("beamtown.docs_index", ["beamtown.docs_index", "--out", docs], runtime, env)
+
     File.cp_r!(Path.join(runtime, "web"), tmp)
 
     File.rm_rf!(out)

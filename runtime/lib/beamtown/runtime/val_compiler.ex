@@ -14,17 +14,25 @@ defmodule Beamtown.Runtime.ValCompiler do
   end
 
   def unprefix(text) when is_binary(text) do
-    Regex.replace(~r/Beamtown\.Vals\.[A-Z][A-Za-z0-9_]*\.[A-Z][A-Za-z0-9_]*\./, text, "")
+    Regex.replace(
+      ~r/Beamtown\.(?:Vals\.[A-Z][A-Za-z0-9_]*\.[A-Z][A-Za-z0-9_]*|Check\.Val)\./,
+      text,
+      ""
+    )
   end
 
   def prepare(key, source) do
-    prefix = prefix(key)
+    with {:ok, %{aliases: aliases, forms: forms}} <- prepare_parts(prefix(key), source) do
+      {:ok, {:__block__, [], aliases ++ forms}}
+    end
+  end
 
+  def prepare_parts(prefix, source) do
     with {:ok, ast} <- parse(source),
          :ok <- check_modules(ast),
          {:ok, roots} <- module_roots(ast) do
       aliases = for root <- roots, do: quote(do: alias(unquote(Module.concat(prefix, root))))
-      {:ok, {:__block__, [], aliases ++ Enum.map(forms(ast), &namespace(&1, prefix))}}
+      {:ok, %{aliases: aliases, forms: Enum.map(forms(ast), &namespace(&1, prefix))}}
     end
   end
 

@@ -33,6 +33,10 @@ export class PopcornRuntime {
     if (this.ready) this.post({ type: "stop" })
   }
 
+  send(message) {
+    if (this.ready) this.post(message)
+  }
+
   destroy() {
     clearTimeout(this.timer)
     window.removeEventListener("message", this.listener)
